@@ -113,8 +113,11 @@ export function AdminPanel({
     setStatusError(null);
     try {
       const res = await fetch('/api/admin/status');
-      if (!res.ok) {
-        throw new Error('Could not check admin status.');
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error(
+          'Admin login and live link editing require running the Node/Express server (npm run build && npm start). Static hosts like GitHub Pages only display the public showcase.'
+        );
       }
       const data = (await res.json()) as AdminStatus;
       setAdminStatus(data);

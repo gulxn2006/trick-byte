@@ -3,20 +3,24 @@ import { AdminPanel } from './components/AdminPanel.tsx';
 import { Footer } from './components/Footer.tsx';
 import { ShowcaseView } from './components/ShowcaseView.tsx';
 import { TopBar } from './components/TopBar.tsx';
+import { DEFAULT_ITEMS, DEFAULT_PROFILE } from './data/defaultPortfolio.ts';
 import type { MediaItem, MediaType, ProfileData } from './types/media.ts';
 
-const FALLBACK_PROFILE: ProfileData = {
-  displayName: 'Aarav Visuals',
-  handle: '@aarav.creates',
-  bio: 'Visual storyteller, AI workflow designer, and late-night photographer. Sharing breakdowns, crisp frames, and behind-the-scenes reels from the studio.',
-  followersLabel: '48.2K',
-  instagramProfileUrl: 'https://www.instagram.com/',
-  avatarUrl: '/assets/aistudio/WhatsApp_Image_2026-12-13_at_11.56.54_AM_6ead19fc.jpeg',
-  location: 'Mumbai · Digital Studio',
-};
+function getBasePath(): string {
+  const base =
+    typeof import.meta !== 'undefined' &&
+    import.meta.env &&
+    typeof import.meta.env.BASE_URL === 'string'
+      ? import.meta.env.BASE_URL
+      : '/';
+  return base.endsWith('/') ? base : `${base}/`;
+}
 
 function getInitialRoute(): 'showcase' | 'admin' {
-  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+  if (typeof window === 'undefined') return 'showcase';
+  const pathname = window.location.pathname;
+  const hash = window.location.hash;
+  if (hash === '#/admin' || pathname.endsWith('/admin') || pathname.endsWith('/admin/')) {
     return 'admin';
   }
   return 'showcase';
@@ -34,7 +38,7 @@ export default function App() {
   const [activeFilter, setActiveFilter] = useState<'all' | MediaType>('all');
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
 
-  const [profile, setProfile] = useState<ProfileData>(FALLBACK_PROFILE);
+  const [profile, setProfile] = useState<ProfileData>(DEFAULT_PROFILE);
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,14 +52,20 @@ export default function App() {
     setError(null);
     try {
       const res = await fetch('/api/portfolio');
-      if (!res.ok) {
-        throw new Error('Could not load showcase items.');
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        // Static hosting fallback (e.g. GitHub Pages without Node backend)
+        setProfile(DEFAULT_PROFILE);
+        setItems(DEFAULT_ITEMS);
+        return;
       }
       const data = (await res.json()) as { profile: ProfileData; items: MediaItem[] };
       setProfile(data.profile);
       setItems(data.items);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load showcase.');
+    } catch {
+      // Static/offline fallback so the showcase renders reliably
+      setProfile(DEFAULT_PROFILE);
+      setItems(DEFAULT_ITEMS);
     } finally {
       setLoading(false);
     }
@@ -66,11 +76,15 @@ export default function App() {
   }, [loadPortfolio]);
 
   useEffect(() => {
-    function handlePopState() {
+    function handleRouteChange() {
       setRoute(getInitialRoute());
     }
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('popstate', handleRouteChange);
+    window.addEventListener('hashchange', handleRouteChange);
+    return () => {
+      window.removeEventListener('popstate', handleRouteChange);
+      window.removeEventListener('hashchange', handleRouteChange);
+    };
   }, []);
 
   function toggleTheme() {
@@ -93,8 +107,9 @@ export default function App() {
   function navigateToShowcase(filter: 'all' | MediaType = 'all') {
     setActiveFilter(filter);
     setRoute('showcase');
-    if (window.location.pathname !== '/') {
-      window.history.pushState({}, '', '/');
+    const base = getBasePath();
+    if (window.location.pathname !== base || window.location.hash) {
+      window.history.pushState({}, '', base);
     }
     if (filter !== 'all') {
       requestAnimationFrame(() => {
@@ -110,8 +125,10 @@ export default function App() {
 
   function navigateToAdmin() {
     setRoute('admin');
-    if (window.location.pathname !== '/admin') {
-      window.history.pushState({}, '', '/admin');
+    const base = getBasePath();
+    const adminUrl = `${base}admin`;
+    if (window.location.pathname !== adminUrl) {
+      window.history.pushState({}, '', adminUrl);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }

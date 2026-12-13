@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Copy, Film, ArrowDownRight } from 'lucide-react';
+import { resolveAssetUrl } from '../data/defaultPortfolio.ts';
 import type { ProfileData } from '../types/media.ts';
 import { isSafeImageSource } from '../utils/instagram.ts';
 
@@ -19,7 +20,7 @@ export function HeroSection({ profile, counts, onExploreReels }: HeroSectionProp
 
   const safeAvatar =
     !avatarFailed && profile.avatarUrl && isSafeImageSource(profile.avatarUrl)
-      ? profile.avatarUrl
+      ? resolveAssetUrl(profile.avatarUrl)
       : '';
 
   async function handleCopyProfileUrl() {

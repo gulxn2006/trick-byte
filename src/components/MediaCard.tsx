@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowUpRight, Camera, Film, Play } from 'lucide-react';
+import { resolveAssetUrl } from '../data/defaultPortfolio.ts';
 import type { MediaItem } from '../types/media.ts';
 import { isSafeExternalUrl, isSafeImageSource } from '../utils/instagram.ts';
 
@@ -13,7 +14,7 @@ export function MediaCard({ item, onSelect }: MediaCardProps) {
 
   const safeThumbnail =
     !imgFailed && item.thumbnailUrl && isSafeImageSource(item.thumbnailUrl)
-      ? item.thumbnailUrl
+      ? resolveAssetUrl(item.thumbnailUrl)
       : '';
 
   const safeInstagramUrl = isSafeExternalUrl(item.instagramUrl)
