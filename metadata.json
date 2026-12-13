@@ -1,0 +1,6 @@
+{
+  "name": "Creator Reel & Photo Hub",
+  "description": "Personal Instagram profile showcase for reels and photography with a protected admin manager, dark mode, and mobile-first design.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
